@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLASSMEET SMKSA 2026 — Futsal Putra &amp; Putri (Live Score &amp; Bagan)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Rajdhani', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Scrollbar halus untuk bagan horizontal & tabel pada layar kecil */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+      border: 1px solid #334155;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+
+    /* Garis penghubung bagan turnamen */
+    .bracket-link {
+      position: relative;
+    }
+    .bracket-link::after {
+      content: '';
+      position: absolute;
+      right: -22px;
+      top: 50%;
+      width: 22px;
+      height: 2px;
+      background-color: #334155;
+      z-index: 1;
+    }
+
+    /* Denyut indikator LIVE */
+    @keyframes pulseBeacon {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      70% { transform: scale(1.85); opacity: 0; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+    .beacon-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10b981;
+      animation: pulseBeacon 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Latar stadion bertema lapangan futsal */
+    .arena-header-bg {
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(16, 185, 129, 0.16), transparent 40%),
+        radial-gradient(circle at 88% 20%, rgba(245, 158, 11, 0.12), transparent 36%),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.95), rgba(2, 6, 23, 0.99));
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 min-h-screen flex flex-col">
+
+  <!-- Container Notifikasi Toast (Pengganti alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER UTAMA: IDENTITAS TURNAMEN, MODE VIEW-ONLY & KONTROL SINKRONISASI -->
+  <!-- ===================================================================== -->
+  <header class="arena-header-bg border-b border-slate-800/90 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <!-- Judul & Badge Status -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-600 to-teal-800 flex items-center justify-center shadow-lg shadow-emerald-950/70 border border-emerald-300/30 shrink-0">
+            <!-- Ikon Bola Futsal SVG -->
+            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9.5" />
+              <polygon points="12 7.2 16.2 10.2 14.6 15.2 9.4 15.2 7.8 10.2" fill="currentColor" stroke="none" />
+              <line x1="12" y1="2.5" x2="12" y2="7.2" />
+              <line x1="20.8" y1="9.2" x2="16.2" y2="10.2" />
+              <line x1="17.5" y1="19.6" x2="14.6" y2="15.2" />
+              <line x1="6.5" y1="19.6" x2="9.4" y2="15.2" />
+              <line x1="3.2" y1="9.2" x2="7.8" y2="10.2" />
+            </svg>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+                <span class="relative flex h-2 w-2 beacon-ring">
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                </span>
+                VIEW-ONLY • LIVE SCOREBOARD
+              </span>
+              <span id="dataSourceBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-amber-500/30">
+                Sumber: Data Bawaan 4 Sheet (Siap CSV)
+              </span>
+            </div>
+
+            <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mt-1 leading-none">
+              CLASSMEET SMKSA 2026 <span class="text-emerald-400">—</span> <span class="text-amber-400">Futsal Putra &amp; Putri</span>
+            </h1>
+
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-semibold text-emerald-300">Senin (7 Des) – Rabu (9 Des 2026)</span>
+              <span class="text-slate-600">•</span>
+              <span>Jam 08.00–12.00 WIB</span>
+              <span class="text-slate-600">•</span>
+              <span>Lapangan 1</span>
+              <span class="text-slate-600">•</span>
+              <span>Putra 2x10 Menit (22 Kelas)</span>
+              <span class="text-slate-600">•</span>
+              <span class="text-pink-300 font-medium">Putri Liga 3 Tim (30 Menit/Laga)</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel Kontrol Refresh & Auto-Refresh -->
+        <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2.5 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-800/80">
+          <div class="text-left xl:text-right mr-1">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Sinkronisasi Terakhir</div>
+            <div id="lastSyncLabel" class="text-xs font-bold text-slate-200">Siap • 7–9 Des 2026</div>
+          </div>
+
+          <button
+            id="autoRefreshToggleBtn"
+            onclick="toggleAutoRefresh()"
+            class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer flex items-center gap-1.5"
+            title="Sinkronisasi otomatis tiap 60 detik bila URL CSV terpasang"
+          >
+            <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="autoRefreshText">Auto-Sync: OFF</span>
+          </button>
+
+          <button
+            onclick="syncAllSheets(true)"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold shadow-md shadow-emerald-950/50 transition cursor-pointer flex items-center gap-1.5"
+          >
+            <svg id="syncSpinner" class="w-4 h-4 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Refresh Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA                                                           -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Ringkasan Cepat Jadwal & Status Turnamen -->
+    <section aria-label="Ringkasan Turnamen" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kategori Putra</div>
+        <div class="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">22 Kelas <span class="text-sm font-sans font-semibold text-emerald-400">• 22 Laga</span></div>
+        <p class="text-xs text-slate-400 mt-1">Sistem Gugur • 2x10 Menit • Lapangan 1</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kategori Putri</div>
+        <div class="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">3 Kelas <span class="text-sm font-sans font-semibold text-pink-400">• Liga Muter</span></div>
+        <p class="text-xs text-slate-400 mt-1">Rabu, 9 Des • 08:00–09:00 WIB (30m/laga)</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jadwal Puncak Putra</div>
+        <div class="mt-1.5 font-display text-xl sm:text-2xl font-bold text-amber-300">Rabu, 9 Des 2026</div>
+        <p class="text-xs text-slate-400 mt-1">Juara 3: 09:30 WIB • Final: 09:55 WIB</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/50 border border-emerald-500/30 rounded-2xl p-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Progres Laga Selesai</div>
+        <div id="progressSummaryText" class="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">0/22 <span class="text-sm font-sans font-semibold text-emerald-300">Putra</span> • <span id="putriCompletedSummary">0/3</span> <span class="text-sm font-sans font-semibold text-pink-300">Putri</span></div>
+        <p class="text-xs text-slate-400 mt-1">Senin (7 Des) – Rabu (9 Des 2026)</p>
+      </div>
+    </section>
+
+    <!-- Navigasi 4 Tab Utama -->
+    <nav aria-label="Menu Utama" class="bg-slate-900/95 p-1.5 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+      <button id="nav-bracket" onclick="switchMainTab('bracket')" class="main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-950/50">
+        <span>1. Bagan &amp; Jadwal Putra (22)</span>
+      </button>
+      <button id="nav-putra-score" onclick="switchMainTab('putra-score')" class="main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80">
+        <span>2. Live Score Putra (22 Laga)</span>
+      </button>
+      <button id="nav-putri" onclick="switchMainTab('putri')" class="main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80">
+        <span>3. Futsal Putri (Liga 3 Tim)</span>
+      </button>
+      <button id="nav-admin" onclick="switchMainTab('admin')" class="main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80">
+        <span>4. Koneksi 4 Sheet &amp; Uji Panitia</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: BAGAN & JADWAL PUTRA (22 KELAS)                                -->
+    <!-- ===================================================================== -->
+    <section id="panel-bracket" class="space-y-4">
+      <!-- Bar Pencarian & Filter Babak / Hari -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="relative flex-1 max-w-md">
+          <label for="bracketSearchInput" class="sr-only">Cari kelas putra</label>
+          <input
+            type="text"
+            id="bracketSearchInput"
+            oninput="handleBracketSearch(this.value)"
+            placeholder="Cari kelas putra (misal: XI TSM 3, XII RPL 1, XI TKJ 4)..."
+            class="w-full pl-3.5 pr-16 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-sm text-white placeholder-slate-500 outline-none"
+          />
+          <button id="clearBracketSearchBtn" onclick="clearBracketSearch()" class="hidden absolute inset-y-1.5 right-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">
+            Reset
+          </button>
+        </div>
+
+        <!-- Filter Babak -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-400 mr-1">Babak:</span>
+          <button onclick="setBracketRoundFilter('ALL')" data-round="ALL" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">Semua</button>
+          <button onclick="setBracketRoundFilter('1')" data-round="1" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Babak 1 (Senin)</button>
+          <button onclick="setBracketRoundFilter('2')" data-round="2" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">16 Besar</button>
+          <button onclick="setBracketRoundFilter('3')" data-round="3" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">8 Besar (Selasa)</button>
+          <button onclick="setBracketRoundFilter('4')" data-round="4" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Semifinal</button>
+          <button onclick="setBracketRoundFilter('5')" data-round="5" class="round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Final (Rabu)</button>
+        </div>
+      </div>
+
+      <!-- Keterangan Hari & Tanggal -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+          <span class="font-bold text-emerald-400">Hari 1 • Senin, 7 Des 2026</span>
+          <span class="text-slate-300">Laga 1–10 • 08.00–12.00 WIB</span>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+          <span class="font-bold text-sky-400">Hari 2 • Selasa, 8 Des 2026</span>
+          <span class="text-slate-300">Laga 11–20 • 08.00–12.00 WIB</span>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+          <span class="font-bold text-amber-400">Hari 3 • Rabu, 9 Des 2026</span>
+          <span class="text-slate-300">Putri 08:00–09:00 • Juara 3 09:30 • Final 09:55</span>
+        </div>
+      </div>
+
+      <!-- Kanvas Bagan Eliminasi Horizontal -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-6 overflow-x-auto custom-scroll">
+        <div id="putraBracketCanvas" class="min-w-[1340px] flex items-stretch gap-7 relative">
+          <!-- Dirender dinamis oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- Daftar 22 Peserta Putra & Undian (Dari Sheet 1) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Daftar 22 Kelas Peserta Putra &amp; Status Undian</h2>
+            <p class="text-xs text-slate-400">Sumber: Sheet <em>Daftar Peserta &amp; Undian</em> (10 kelas mendapat tiket BYE langsung ke 16 Besar, 12 kelas tanding di Babak 1).</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-400">Lapangan 1 • 2x10 Menit</span>
+        </div>
+
+        <div id="putraSeedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+          <!-- Dirender dinamis oleh JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: LIVE SCORE PUTRA (22 LAGA)                                     -->
+    <!-- ===================================================================== -->
+    <section id="panel-putra-score" class="hidden space-y-4">
+      <!-- Filter Hari & Status -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Hari:</span>
+          <button onclick="setPutraDayFilter('ALL')" data-pday="ALL" class="pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer">Semua (22)</button>
+          <button onclick="setPutraDayFilter('Hari 1')" data-pday="Hari 1" class="pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Hari 1 • Senin, 7 Des (Laga 1–10)</button>
+          <button onclick="setPutraDayFilter('Hari 2')" data-pday="Hari 2" class="pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Hari 2 • Selasa, 8 Des (Laga 11–20)</button>
+          <button onclick="setPutraDayFilter('Hari 3')" data-pday="Hari 3" class="pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Hari 3 • Rabu, 9 Des (Juara 3 &amp; Final)</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="putraStatusFilter" class="text-xs font-semibold text-slate-400">Status:</label>
+          <select id="putraStatusFilter" onchange="renderPutraScoreboard()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white outline-none">
+            <option value="ALL">Semua Status</option>
+            <option value="LIVE">Berlangsung / Live</option>
+            <option value="COMPLETED">Selesai</option>
+            <option value="UPCOMING">Belum Dimainkan</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grid 22 Pertandingan Putra -->
+      <div id="putraScoreGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Dirender dinamis oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: FUTSAL PUTRI (LIGA 3 TIM — SISTEM MUTER)                      -->
+    <!-- ===================================================================== -->
+    <section id="panel-putri" class="hidden space-y-6">
+      <!-- Banner Info Kategori Putri -->
+      <div class="bg-gradient-to-r from-pink-950/60 via-slate-900 to-slate-900 border border-pink-500/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/40">
+            Kategori Khusus Putri • Sistem Muter (Half-Round Robin)
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-white mt-1.5">Futsal Putri — Liga 3 Tim (XI DPB 1, XI DPB 2, XII DPB)</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Digelar pada <strong>Hari 3 (Rabu, 9 Des 2026)</strong> di <strong>Lapangan 1</strong> dengan alokasi <strong>30 menit per laga</strong> (08:00, 08:30, dan 09:00 WIB) sebelum Laga 21 &amp; 22 Putra. Poin: <strong>Menang = 3, Seri = 1, Kalah = 0</strong> (Juara 1 = poin tertinggi).
+          </p>
+        </div>
+        <div id="putriChampionCard" class="bg-slate-950/90 border border-amber-400/40 rounded-2xl px-4 py-3 text-left md:text-right shrink-0">
+          <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Peringkat 1 / Juara Putri</div>
+          <div id="putriLeaderName" class="font-display text-xl font-bold text-white mt-0.5">Menunggu Pertandingan</div>
+          <div id="putriLeaderPoints" class="text-xs text-slate-400">0 Poin • 3 Laga Muter</div>
+        </div>
+      </div>
+
+      <!-- Tabel Klasemen Otomatis Putri -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Klasemen Sementara &amp; Penentuan Juara Putri</h3>
+          <span class="text-xs text-pink-300 font-semibold">Otomatis dari Hasil Skor</span>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Pos</th>
+                <th class="py-2.5 px-3">Kelas Putri</th>
+                <th class="py-2.5 px-3 text-center">Main (M)</th>
+                <th class="py-2.5 px-3 text-center">Menang (W)</th>
+                <th class="py-2.5 px-3 text-center">Seri (D)</th>
+                <th class="py-2.5 px-3 text-center">Kalah (L)</th>
+                <th class="py-2.5 px-3 text-center">GM</th>
+                <th class="py-2.5 px-3 text-center">GK</th>
+                <th class="py-2.5 px-3 text-center">SG</th>
+                <th class="py-2.5 px-3 text-center">Poin</th>
+                <th class="py-2.5 px-3">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="putriStandingsBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+              <!-- Dirender dinamis oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Jadwal & Skor 3 Laga Putri (Slot 30 Menit) -->
+      <div class="space-y-3">
+        <h3 class="text-base font-bold text-white">Jadwal &amp; Skor Pertandingan Putri (3 Laga Muter • Slot 30 Menit)</h3>
+        <div id="putriMatchesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Dirender dinamis oleh JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: KONEKSI        -->
+    <!-- ===================================================================== -->
+    <section id="panel-admin" class="hidden space-y-6">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Area Khusus Panitia / Operator</span>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Koneksi 4 URL CSV Google Sheets &amp; Mode Uji Skor Lokal</h2>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-3xl">
+            Pengunjung umum melihat halaman dalam mode <strong>VIEW-ONLY</strong>. Masukkan 4 tautan <em>Publish to web &rarr; CSV</em> dari Google Sheets <em>Bagan &amp; Pencatat Skor Futsal Classmeet SMKSA 2026</em> di bawah ini agar web menarik data asli secara otomatis.
+          </p>
+        </div>
+
+        <!-- Kunci PIN -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 shrink-0">
+          <label for="adminPinInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5"> Panitia </label>
+          <div class="flex items-center gap-2">
+            <input type="password" id="adminPinInput" value="192210" maxlength="8" class="w-28 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono text-white focus:border-emerald-500 outline-none" />
+            <button onclick="unlockPanitiaTab()" id="adminUnlockBtn" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition cursor-pointer">
+              Buka Panel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Konten Panitia Setelah PIN Terbuka -->
+      <div id="adminUnlockedContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Kolom Kiri: Konfigurasi 4 URL CSV Google Sheets -->
+        <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h3 class="text-base font-bold text-white">1. Konfigurasi 4 Link CSV Google Sheets</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Di Google Sheets: <strong>File &rarr; Bagikan &rarr; Publikasikan ke web &rarr; pilih tab &rarr; Comma-separated values (.csv)</strong>.</p>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label for="csvUrlPeserta" class="block font-semibold text-slate-300 mb-1">1. CSV — Daftar Peserta &amp; Undian (22 Kelas Putra)</label>
+              <input type="url" id="csvUrlPeserta" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-emerald-300 focus:border-emerald-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="csvUrlSkorPutra" class="block font-semibold text-slate-300 mb-1">2. CSV — Tabel Pencatat Skor (22 Laga Putra)</label>
+              <input type="url" id="csvUrlSkorPutra" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-emerald-300 focus:border-emerald-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="csvUrlBagan" class="block font-semibold text-slate-300 mb-1">3. CSV — Bagan Pertandingan (Jadwal Hari/Tanggal/Jam &amp; Bagan)</label>
+              <input type="url" id="csvUrlBagan" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-emerald-300 focus:border-emerald-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="csvUrlPutri" class="block font-semibold text-slate-300 mb-1">4. CSV — Futsal Putri (Liga 3 Tim &amp; Klasemen)</label>
+              <input type="url" id="csvUrlPutri" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-pink-300 focus:border-pink-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
+            <button onclick="saveCsvUrlsAndSync()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition cursor-pointer">
+              Simpan URL &amp; Tarik Data CSV
+            </button>
+            <button onclick="clearSavedCsvUrls()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+              Hapus URL Tersimpan
+            </button>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Mode Uji Skor Lokal (Putra & Putri) -->
+        <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-white">2. Mode Uji Skor Lokal (Tanpa Mengubah File Sumber)</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Uji alur otomatis pemenang bagan putra atau klasemen putri langsung di browser.</p>
+            </div>
+            <button onclick="resetAllDefaultData()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 text-xs font-semibold text-slate-300 border border-slate-700 transition cursor-pointer">
+              Reset Data Awal
+            </button>
+          </div>
+
+          <!-- Uji Skor Laga Putra -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Uji Skor Laga Putra (1–22)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="testPutraMatchSelect" class="block text-[11px] text-slate-400 mb-1">Pilih Laga Putra</label>
+                <select id="testPutraMatchSelect" onchange="loadTestPutraMatch()" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white outline-none"></select>
+              </div>
+              <div>
+                <label for="testPutraStatusSelect" class="block text-[11px] text-slate-400 mb-1">Status Laga</label>
+                <select id="testPutraStatusSelect" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white outline-none">
+                  <option value="UPCOMING">Belum Dimainkan</option>
+                  <option value="LIVE">Berlangsung / Live</option>
+                  <option value="COMPLETED">Selesai</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <div id="testPutraLabelA" class="text-xs font-bold text-white truncate mb-1.5">Tim A</div>
+                <div class="flex gap-1.5">
+                  <input type="number" id="testPutraScoreA" min="0" max="50" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-sm text-emerald-400" placeholder="Skor" />
+                  <input type="number" id="testPutraPenA" min="0" max="20" class="w-16 px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-xs text-amber-400" placeholder="Pen" />
+                </div>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <div id="testPutraLabelB" class="text-xs font-bold text-white truncate mb-1.5">Tim B</div>
+                <div class="flex gap-1.5">
+                  <input type="number" id="testPutraScoreB" min="0" max="50" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-sm text-emerald-400" placeholder="Skor" />
+                  <input type="number" id="testPutraPenB" min="0" max="20" class="w-16 px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-xs text-amber-400" placeholder="Pen" />
+                </div>
+              </div>
+            </div>
+
+            <button onclick="applyTestPutraScore()" class="w-full py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition cursor-pointer">
+              Terapkan Skor Uji Putra ke Bagan &amp; Live Score
+            </button>
+          </div>
+
+          <!-- Uji Skor Laga Putri -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-pink-400">Uji Skor Laga Putri (Liga 3 Tim)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="testPutriMatchSelect" class="block text-[11px] text-slate-400 mb-1">Pilih Laga Putri</label>
+                <select id="testPutriMatchSelect" onchange="loadTestPutriMatch()" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white outline-none"></select>
+              </div>
+              <div>
+                <label for="testPutriStatusSelect" class="block text-[11px] text-slate-400 mb-1">Status Laga</label>
+                <select id="testPutriStatusSelect" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white outline-none">
+                  <option value="UPCOMING">Belum Dimainkan</option>
+                  <option value="LIVE">Berlangsung / Live</option>
+                  <option value="COMPLETED">Selesai</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <div id="testPutriLabelA" class="text-xs font-bold text-white truncate mb-1.5">XI DPB 1</div>
+                <input type="number" id="testPutriScoreA" min="0" max="50" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-sm text-pink-300" />
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5">
+                <div id="testPutriLabelB" class="text-xs font-bold text-white truncate mb-1.5">XI DPB 2</div>
+                <input type="number" id="testPutriScoreB" min="0" max="50" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-center font-bold text-sm text-pink-300" />
+              </div>
+            </div>
+
+            <button onclick="applyTestPutriScore()" class="w-full py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 border border-pink-500/40 text-xs font-bold transition cursor-pointer">
+              Terapkan Skor Uji Putri &amp; Hitung Ulang Klasemen
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <div>CLASSMEET SMKSA 2026 • <span class="text-slate-200 font-semibold">Futsal Putra &amp; Putri</span> (View-Only Live Scoreboard)</div>
+      <div>Senin (7 Des) – Rabu (9 Des 2026) • 08.00–12.00 WIB • Lapangan 1</div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: PARSER CSV, DATA 4 SHEET, KALKULASI BAGAN & KLASEMEN      -->
+  <!-- ===================================================================== -->
+  <script>
+    // Kunci penyimpanan konfigurasi URL CSV di localStorage browser
+    const STORAGE_KEY_CSV = 'classmeet_smksa_2026_csv_urls_v1';
+
+    // 1. DATA FALLBACK BAWAAN — SHEET 1: DAFTAR PESERTA & UNDIAN (22 KELAS PUTRA)
+    const BYE_SEED_NUMBERS = [1, 4, 5, 6, 9, 12, 15, 16, 17, 20];
+
+    const DEFAULT_PUTRA_CLASSES = [
+      'XI TSM 3', 'XI RPL 2', 'XII TSM 2', 'XI TKR 2', 'XII TKJ 4', 'XI TKJ 3',
+      'XII TKR 1', 'XII TKJ 3', 'XII TKJ 1', 'XII TSM 1', 'XI TSM 2', 'XI TKR 3',
+      'XII TKR 2', 'XII TSM 3', 'XI TKR 1', 'XI TKJ 1', 'XI RPL 1', 'XII TKJ 2',
+      'XI TSM 1', 'XII RPL 2', 'XI TKJ 2', 'XII RPL 1'
+    ];
+
+    function buildDefaultPutraSeeds() {
+      return DEFAULT_PUTRA_CLASSES.map((className, idx) => {
+        const seed = idx + 1;
+        return {
+          seed,
+          name: className,
+          isBye: BYE_SEED_NUMBERS.includes(seed)
+        };
+      });
+    }
+
+    // 2. DATA FALLBACK BAWAAN — SHEET 2 & 3: 22 LAGA PUTRA (SENIN 7 DES – RABU 9 DES 2026)
+    function buildDefaultPutraMatches() {
+      return [
+        // HARI 1: SENIN, 7 DES 2026 (LAGA 1–10)
+        { id: 1, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '08:00 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 2 }, sourceB: { type: 'seed', seed: 3 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 2, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '08:25 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 7 }, sourceB: { type: 'seed', seed: 8 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 3, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '08:50 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 10 }, sourceB: { type: 'seed', seed: 11 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 4, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '09:15 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 13 }, sourceB: { type: 'seed', seed: 14 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 5, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '09:40 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 18 }, sourceB: { type: 'seed', seed: 19 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 6, round: 1, roundName: 'Babak 1 (32 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '10:05 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 21 }, sourceB: { type: 'seed', seed: 22 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 7, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '10:30 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 1 }, sourceB: { type: 'winner', matchId: 1 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 8, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '10:55 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 4 }, sourceB: { type: 'seed', seed: 5 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 9, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '11:20 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 6 }, sourceB: { type: 'winner', matchId: 2 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 10, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 1', dateLabel: 'Senin, 7 Des 2026', time: '11:45 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 9 }, sourceB: { type: 'winner', matchId: 3 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+
+        // HARI 2: SELASA, 8 DES 2026 (LAGA 11–20)
+        { id: 11, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '08:00 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 12 }, sourceB: { type: 'winner', matchId: 4 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 12, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '08:25 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 15 }, sourceB: { type: 'seed', seed: 16 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 13, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '08:50 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 17 }, sourceB: { type: 'winner', matchId: 5 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 14, round: 2, roundName: 'Babak 2 (16 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '09:15 WIB', court: 'Lapangan 1', sourceA: { type: 'seed', seed: 20 }, sourceB: { type: 'winner', matchId: 6 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+
+        { id: 15, round: 3, roundName: 'Perempat Final (8 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '09:40 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 7 }, sourceB: { type: 'winner', matchId: 8 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 16, round: 3, roundName: 'Perempat Final (8 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '10:05 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 9 }, sourceB: { type: 'winner', matchId: 10 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 17, round: 3, roundName: 'Perempat Final (8 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '10:30 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 11 }, sourceB: { type: 'winner', matchId: 12 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 18, round: 3, roundName: 'Perempat Final (8 Besar)', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '10:55 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 13 }, sourceB: { type: 'winner', matchId: 14 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+
+        { id: 19, round: 4, roundName: 'Semifinal', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '11:20 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 15 }, sourceB: { type: 'winner', matchId: 16 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 20, round: 4, roundName: 'Semifinal', day: 'Hari 2', dateLabel: 'Selasa, 8 Des 2026', time: '11:45 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 17 }, sourceB: { type: 'winner', matchId: 18 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+
+        // HARI 3: RABU, 9 DES 2026 — SETELAH LAGA PUTRI (08:00–09:00 WIB)
+        { id: 21, round: 5, roundName: 'Perebutan Juara 3', day: 'Hari 3', dateLabel: 'Rabu, 9 Des 2026', time: '09:30 WIB', court: 'Lapangan 1', sourceA: { type: 'loser', matchId: 19 }, sourceB: { type: 'loser', matchId: 20 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+        { id: 22, round: 5, roundName: 'GRAND FINAL', day: 'Hari 3', dateLabel: 'Rabu, 9 Des 2026', time: '09:55 WIB', court: 'Lapangan 1', sourceA: { type: 'winner', matchId: 19 }, sourceB: { type: 'winner', matchId: 20 }, scoreA: null, scoreB: null, penA: null, penB: null, status: 'UPCOMING', explicitWinner: '' },
+      ];
+    }
+
+    // 3. DATA FALLBACK BAWAAN — SHEET 4: FUTSAL PUTRI (LIGA 3 TIM — SLOT 30 MENIT)
+    const DEFAULT_PUTRI_TEAMS = ['XI DPB 1', 'XI DPB 2', 'XII DPB'];
+
+    function buildDefaultPutriMatches() {
+      return [
+        { id: 1, label: 'Laga Putri 1', day: 'Hari 3', dateLabel: 'Rabu, 9 Des 2026', time: '08:00 WIB', slotInfo: '30 Menit (2x10m + 10m jeda)', court: 'Lapangan 1', teamA: 'XI DPB 1', teamB: 'XI DPB 2', scoreA: null, scoreB: null, status: 'UPCOMING' },
+        { id: 2, label: 'Laga Putri 2', day: 'Hari 3', dateLabel: 'Rabu, 9 Des 2026', time: '08:30 WIB', slotInfo: '30 Menit (2x10m + 10m jeda)', court: 'Lapangan 1', teamA: 'XI DPB 2', teamB: 'XII DPB', scoreA: null, scoreB: null, status: 'UPCOMING' },
+        { id: 3, label: 'Laga Putri 3', day: 'Hari 3', dateLabel: 'Rabu, 9 Des 2026', time: '09:00 WIB', slotInfo: '30 Menit (2x10m + 10m jeda)', court: 'Lapangan 1', teamA: 'XII DPB', teamB: 'XI DPB 1', scoreA: null, scoreB: null, status: 'UPCOMING' },
+      ];
+    }
+
+    // State Aplikasi
+    let putraSeeds = buildDefaultPutraSeeds();
+    let putraMatches = buildDefaultPutraMatches();
+    let putriTeams = [...DEFAULT_PUTRI_TEAMS];
+    let putriMatches = buildDefaultPutriMatches();
+
+    let bracketSearchQuery = '';
+    let bracketRoundFilter = 'ALL';
+    let putraDayFilter = 'ALL';
+    let isAdminUnlocked = false;
+    let autoRefreshTimer = null;
+    let isAutoRefreshActive = false;
+
+    // =======================================================================
+    // PARSER CSV TANGGUH (MENDUKUNG TANDA KUTIP, KOMA DALAM TEKS & BARIS BARU)
+    // =======================================================================
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let val = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const nextCh = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && nextCh === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(val.trim());
+            val = '';
+          } else if (ch === '\r' && nextCh === '\n') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+          } else {
+            val += ch;
+          }
+        }
+      }
+
+      if (val.length > 0 || row.length > 0) {
+        row.push(val.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeStatus(rawStatus, hasScores) {
+      const s = String(rawStatus || '').toLowerCase();
+      if (s.includes('live') || s.includes('berlangsung') || s.includes('main')) return 'LIVE';
+      if (s.includes('selesai') || s.includes(' selesai') || s.includes('done') || s.includes('ft')) return 'COMPLETED';
+      if (s.includes('belum') || s.includes('jadwal') || s.includes('upcoming')) return hasScores ? 'COMPLETED' : 'UPCOMING';
+      return hasScores ? 'COMPLETED' : 'UPCOMING';
+    }
+
+    function parseNullableInt(v) {
+      if (v === undefined || v === null || String(v).trim() === '' || String(v).trim() === '-') return null;
+      const n = parseInt(String(v).replace(/[^0-9-]/g, ''), 10);
+      return Number.isNaN(n) ? null : n;
+    }
+
+    // =======================================================================
+    // SINKRONISASI 4 SHEET GOOGLE SHEETS (CSV) DENGAN FALLBACK AMAN
+    // =======================================================================
+    function getSavedCsvUrls() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CSV);
+        return raw ? JSON.parse(raw) : { peserta: '', skorPutra: '', bagan: '', putri: '' };
+      } catch (e) {
+        return { peserta: '', skorPutra: '', bagan: '', putri: '' };
+      }
+    }
+
+    function setSavedCsvUrls(urls) {
+      try {
+        localStorage.setItem(STORAGE_KEY_CSV, JSON.stringify(urls));
+      } catch (e) {
+        // Abaikan jika storage diblokir
+      }
+    }
+
+    function loadCsvInputsFromStorage() {
+      const urls = getSavedCsvUrls();
+      document.getElementById('csvUrlPeserta').value = urls.peserta || '';
+      document.getElementById('csvUrlSkorPutra').value = urls.skorPutra || '';
+      document.getElementById('csvUrlBagan').value = urls.bagan || '';
+      document.getElementById('csvUrlPutri').value = urls.putri || '';
+      updateSourceBadge(urls);
+    }
+
+    function updateSourceBadge(urls) {
+      const count = [urls.peserta, urls.skorPutra, urls.bagan, urls.putri].filter(u => u && u.trim()).length;
+      const badge = document.getElementById('dataSourceBadge');
+      if (count > 0) {
+        badge.textContent = `Sumber: ${count}/4 Sheet CSV Aktif`;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else {
+        badge.textContent = 'Sumber: Data Bawaan 4 Sheet (Siap CSV)';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-amber-500/30';
+      }
+    }
+
+    async function fetchCsvRows(url) {
+      if (!url || !url.trim()) return null;
+      const sep = url.includes('?') ? '&' : '?';
+      const target = `${url.trim()}${sep}_t=${Date.now()}`;
+      const resp = await fetch(target, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const text = await resp.text();
+      return parseCSV(text);
+    }
+
+    function applyPesertaCsv(rows) {
+      if (!rows || rows.length < 2) return;
+      // Cari baris yang memuat nomor undian 1..22 dan nama kelas
+      const updatedMap = new Map();
+      rows.forEach(r => {
+        const noUndian = parseNullableInt(r[0]);
+        const kelasName = (r[1] || '').trim();
+        if (noUndian && noUndian >= 1 && noUndian <= 22 && kelasName && !kelasName.toLowerCase().includes('kelas')) {
+          updatedMap.set(noUndian, kelasName);
+        }
+      });
+      if (updatedMap.size > 0) {
+        putraSeeds = putraSeeds.map(item => ({
+          ...item,
+          name: updatedMap.has(item.seed) ? updatedMap.get(item.seed) : item.name
+        }));
+      }
+    }
+
+    function applySkorPutraCsv(rows) {
+      if (!rows || rows.length < 2) return;
+      // Cari header yang mengandung "No" / "Laga" / "Jadwal" / "Tim A"
+      rows.forEach(r => {
+        const rawFirst = (r[0] || '').trim();
+        const matchNum = parseNullableInt(rawFirst) || parseNullableInt(rawFirst.replace(/laga/i, ''));
+        if (matchNum && matchNum >= 1 && matchNum <= 22) {
+          const target = putraMatches.find(m => m.id === matchNum);
+          if (!target) return;
+
+          // Struktur umum Tabel Pencatat Skor:
+          // [0] No, [1] Babak, [2] Jadwal, [3] Lapangan, [4] Tim A, [5] Skor A, [6] Skor B, [7] Tim B, [8] Penalti, [9] Pemenang, [10] Status
+          const jadwalText = (r[2] || '').trim();
+          if (jadwalText) {
+            const parts = jadwalText.split('•').map(s => s.trim());
+            if (parts[0]) target.day = parts[0];
+            if (parts[1]) target.time = parts[1];
+          }
+          if (r[3]) target.court = r[3].trim();
+
+          const sA = parseNullableInt(r[5]);
+          const sB = parseNullableInt(r[6]);
+          target.scoreA = sA;
+          target.scoreB = sB;
+
+          const penStr = (r[8] || '').trim();
+          if (penStr && penStr !== '-') {
+            const penParts = penStr.split(/[-:x]/i).map(p => parseNullableInt(p));
+            if (penParts.length >= 2) {
+              target.penA = penParts[0];
+              target.penB = penParts[1];
+            }
+          }
+
+          target.explicitWinner = (r[9] || '').trim();
+          const hasScores = sA !== null && sB !== null;
+          target.status = normalizeStatus(r[10], hasScores);
+        }
+      });
+    }
+
+    function applyBaganCsv(rows) {
+      if (!rows || rows.length < 2) return;
+      // Membaca pemetaan jadwal/hari/tanggal/jam bila tersedia di sheet Bagan Pertandingan
+      rows.forEach(r => {
+        const joined = r.join(' ');
+        const mMatch = joined.match(/\bLaga\s*(\d{1,2})\b/i);
+        if (mMatch) {
+          const id = parseInt(mMatch[1], 10);
+          const target = putraMatches.find(m => m.id === id);
+          if (target) {
+            const timeMatch = joined.match(/\b(\d{1,2}[:.]\d{2}\s*WIB)\b/i);
+            if (timeMatch) target.time = timeMatch[1].replace('.', ':').toUpperCase();
+            if (/senin|7\s*des/i.test(joined)) { target.day = 'Hari 1'; target.dateLabel = 'Senin, 7 Des 2026'; }
+            else if (/selasa|8\s*des/i.test(joined)) { target.day = 'Hari 2'; target.dateLabel = 'Selasa, 8 Des 2026'; }
+            else if (/rabu|9\s*des/i.test(joined)) { target.day = 'Hari 3'; target.dateLabel = 'Rabu, 9 Des 2026'; }
+          }
+        }
+      });
+    }
+
+    function applyPutriCsv(rows) {
+      if (!rows || rows.length < 2) return;
+      // Cari baris yang memuat "Laga Putri 1/2/3" atau "Putri 1/2/3"
+      rows.forEach(r => {
+        const joined = r.join(' | ');
+        const pMatch = joined.match(/Putri\s*([1-3])/i);
+        if (pMatch) {
+          const idx = parseInt(pMatch[1], 10);
+          const target = putriMatches.find(m => m.id === idx);
+          if (!target) return;
+
+          const foundTeams = DEFAULT_PUTRI_TEAMS.filter(t => joined.toLowerCase().includes(t.toLowerCase()));
+          if (foundTeams.length >= 2) {
+            target.teamA = foundTeams[0];
+            target.teamB = foundTeams[1];
+          }
+
+          // Cari pasangan angka skor pada baris
+          const nums = r.map(cell => parseNullableInt(cell)).filter(n => n !== null && n >= 0 && n <= 30);
+          if (nums.length >= 2) {
+            // Ambil dua angka terakhir sebelum status jika ada
+            target.scoreA = nums[nums.length - 2];
+            target.scoreB = nums[nums.length - 1];
+            target.status = normalizeStatus(joined, true);
+          } else {
+            target.status = normalizeStatus(joined, false);
+          }
+        }
+      });
+    }
+
+    async function syncAllSheets(showFeedback = false) {
+      const spinner = document.getElementById('syncSpinner');
+      spinner.classList.add('rotate-180');
+      setTimeout(() => spinner.classList.remove('rotate-180'), 500);
+
+      const urls = getSavedCsvUrls();
+      const hasAnyUrl = Boolean(urls.peserta || urls.skorPutra || urls.bagan || urls.putri);
+
+      if (!hasAnyUrl) {
+        updateSyncTimestamp('Data Bawaan');
+        renderAll();
+        if (showFeedback) {
+          showToast('Menampilkan data bawaan 4 sheet. Tambahkan link CSV di Tab 4 untuk tarik live dari Google Sheets.', 'info');
+        }
+        return;
+      }
+
+      let successCount = 0;
+      let failCount = 0;
+
+      const tasks = [
+        { key: 'peserta', url: urls.peserta, fn: applyPesertaCsv },
+        { key: 'skorPutra', url: urls.skorPutra, fn: applySkorPutraCsv },
+        { key: 'bagan', url: urls.bagan, fn: applyBaganCsv },
+        { key: 'putri', url: urls.putri, fn: applyPutriCsv },
+      ];
+
+      for (const task of tasks) {
+        if (!task.url || !task.url.trim()) continue;
+        try {
+          const rows = await fetchCsvRows(task.url);
+          task.fn(rows);
+          successCount++;
+        } catch (err) {
+          failCount++;
+        }
+      }
+
+      updateSyncTimestamp(successCount > 0 ? 'CSV Tersinkron' : 'Fallback Aktif');
+      renderAll();
+
+      if (showFeedback) {
+        if (successCount > 0 && failCount === 0) {
+          showToast(`Berhasil menarik data dari ${successCount} sheet CSV Google Sheets!`, 'success');
+        } else if (successCount > 0 && failCount > 0) {
+          showToast(`${successCount} sheet berhasil disinkronkan, ${failCount} memakai fallback bawaan.`, 'info');
+        } else {
+          showToast('Gagal mengambil CSV (cek status Publish to web). Menggunakan data fallback aman.', 'error');
+        }
+      }
+    }
+
+    function updateSyncTimestamp(prefix = 'Live') {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('lastSyncLabel').textContent = `${prefix} • ${hh}:${mm}:${ss} WIB`;
+    }
+
+    function toggleAutoRefresh() {
+      isAutoRefreshActive = !isAutoRefreshActive;
+      const dot = document.getElementById('autoRefreshDot');
+      const text = document.getElementById('autoRefreshText');
+
+      if (isAutoRefreshActive) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        text.textContent = 'Auto-Sync: 60d';
+        autoRefreshTimer = setInterval(() => syncAllSheets(false), 60000);
+        showToast('Auto-Sync aktif (memeriksa update CSV tiap 60 detik).', 'success');
+      } else {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        text.textContent = 'Auto-Sync: OFF';
+        showToast('Auto-Sync dimatikan.', 'info');
+      }
+    }
+
+    // =======================================================================
+    // LOGIKA PEMENANG & ALUR BAGAN PUTRA (22 LAGA)
+    // =======================================================================
+    function getSeedTeam(seed) {
+      return putraSeeds.find(s => s.seed === seed) || { seed, name: `Undian ${seed}`, isBye: false };
+    }
+
+    function getPutraMatch(id) {
+      return putraMatches.find(m => m.id === id);
+    }
+
+    function resolvePutraSlot(source) {
+      if (source.type === 'seed') {
+        const t = getSeedTeam(source.seed);
+        return {
+          label: t.name,
+          seed: t.seed,
+          isBye: t.isBye,
+          isPlaceholder: false
+        };
+      }
+      if (source.type === 'winner') {
+        const prev = getPutraMatch(source.matchId);
+        const out = computePutraMatchResult(prev);
+        if (out.winnerName) {
+          return { label: out.winnerName, seed: null, isBye: false, isPlaceholder: false };
+        }
+        return { label: `Pemenang Laga ${source.matchId}`, seed: null, isBye: false, isPlaceholder: true };
+      }
+      if (source.type === 'loser') {
+        const prev = getPutraMatch(source.matchId);
+        const out = computePutraMatchResult(prev);
+        if (out.loserName) {
+          return { label: out.loserName, seed: null, isBye: false, isPlaceholder: false };
+        }
+        const sfNum = source.matchId === 19 ? '1' : '2';
+        return { label: `Kalah SF ${sfNum}`, seed: null, isBye: false, isPlaceholder: true };
+      }
+      return { label: 'TBD', seed: null, isBye: false, isPlaceholder: true };
+    }
+
+    function computePutraMatchResult(match) {
+      if (!match) return { winnerName: null, loserName: null, winnerSide: null };
+      const slotA = resolvePutraSlot(match.sourceA);
+      const slotB = resolvePutraSlot(match.sourceB);
+
+      if (match.status !== 'COMPLETED') {
+        return { winnerName: null, loserName: null, winnerSide: null };
+      }
+
+      if (match.scoreA !== null && match.scoreB !== null) {
+        if (match.scoreA > match.scoreB) {
+          return { winnerSide: 'A', winnerName: slotA.label, loserName: slotB.label };
+        }
+        if (match.scoreB > match.scoreA) {
+          return { winnerSide: 'B', winnerName: slotB.label, loserName: slotA.label };
+        }
+        if (match.penA !== null && match.penB !== null && match.penA !== match.penB) {
+          const wSide = match.penA > match.penB ? 'A' : 'B';
+          return {
+            winnerSide: wSide,
+            winnerName: wSide === 'A' ? slotA.label : slotB.label,
+            loserName: wSide === 'A' ? slotB.label : slotA.label
+          };
+        }
+      }
+
+      // Fallback bila pemenang diisi langsung pada sheet
+      if (match.explicitWinner) {
+        const wLower = match.explicitWinner.toLowerCase();
+        if (slotA.label.toLowerCase().includes(wLower)) {
+          return { winnerSide: 'A', winnerName: slotA.label, loserName: slotB.label };
+        }
+        if (slotB.label.toLowerCase().includes(wLower)) {
+          return { winnerSide: 'B', winnerName: slotB.label, loserName: slotA.label };
+        }
+        return { winnerSide: null, winnerName: match.explicitWinner, loserName: null };
+      }
+
+      return { winnerName: null, loserName: null, winnerSide: null };
+    }
+
+    function isPutraHighlighted(label) {
+      if (!bracketSearchQuery.trim()) return false;
+      return label.toLowerCase().includes(bracketSearchQuery.trim().toLowerCase());
+    }
+
+    // =======================================================================
+    // RENDER TAB 1: BAGAN PUTRA & DAFTAR 22 PESERTA
+    // =======================================================================
+    function renderPutraBracket() {
+      const canvas = document.getElementById('putraBracketCanvas');
+
+      const r1 = putraMatches.filter(m => m.round === 1); // Laga 1–6
+      const r2 = putraMatches.filter(m => m.round === 2); // Laga 7–14
+      const r3 = putraMatches.filter(m => m.round === 3); // Laga 15–18
+      const r4 = putraMatches.filter(m => m.round === 4); // Laga 19–20
+      const m21 = getPutraMatch(21); // Perebutan Juara 3
+      const m22 = getPutraMatch(22); // Grand Final
+
+      const outFinal = computePutraMatchResult(m22);
+      const out3rd = computePutraMatchResult(m21);
+
+      const juara1 = outFinal.winnerName || 'Menunggu Grand Final';
+      const juara2 = outFinal.loserName || 'Runner-Up Final';
+      const juara3 = out3rd.winnerName || 'Pemenang Laga 21';
+
+      const col1 = `
+        <div class="w-64 shrink-0 flex flex-col ${bracketRoundFilter !== 'ALL' && bracketRoundFilter !== '1' ? 'opacity-40' : ''}">
+          <div class="mb-3 pb-2 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Babak 1 (32 Besar)</span>
+            <span class="text-[11px] text-slate-400">Senin • Laga 1–6</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-between gap-2.5">
+            ${renderByeNode(1)}
+            ${renderBracketCard(r1[0], true)}
+            ${renderByeNode(4)}
+            ${renderByeNode(5)}
+            ${renderByeNode(6)}
+            ${renderBracketCard(r1[1], true)}
+            ${renderByeNode(9)}
+            ${renderBracketCard(r1[2], true)}
+            ${renderByeNode(12)}
+            ${renderBracketCard(r1[3], true)}
+            ${renderByeNode(15)}
+            ${renderByeNode(16)}
+            ${renderByeNode(17)}
+            ${renderBracketCard(r1[4], true)}
+            ${renderByeNode(20)}
+            ${renderBracketCard(r1[5], true)}
+          </div>
+        </div>
+      `;
+
+      const col2 = `
+        <div class="w-64 shrink-0 flex flex-col ${bracketRoundFilter !== 'ALL' && bracketRoundFilter !== '2' ? 'opacity-40' : ''}">
+          <div class="mb-3 pb-2 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Babak 2 (16 Besar)</span>
+            <span class="text-[11px] text-slate-400">Laga 7–14</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-around gap-3">
+            ${r2.map(m => renderBracketCard(m, true)).join('')}
+          </div>
+        </div>
+      `;
+
+      const col3 = `
+        <div class="w-64 shrink-0 flex flex-col ${bracketRoundFilter !== 'ALL' && bracketRoundFilter !== '3' ? 'opacity-40' : ''}">
+          <div class="mb-3 pb-2 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Perempat Final (8 Besar)</span>
+            <span class="text-[11px] text-slate-400">Selasa • Laga 15–18</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-around gap-6">
+            ${r3.map(m => renderBracketCard(m, true)).join('')}
+          </div>
+        </div>
+      `;
+
+      const col4 = `
+        <div class="w-64 shrink-0 flex flex-col ${bracketRoundFilter !== 'ALL' && bracketRoundFilter !== '4' ? 'opacity-40' : ''}">
+          <div class="mb-3 pb-2 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Semifinal</span>
+            <span class="text-[11px] text-slate-400">Selasa • Laga 19–20</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-around gap-10">
+            ${r4.map(m => renderBracketCard(m, true)).join('')}
+          </div>
+        </div>
+      `;
+
+      const col5 = `
+        <div class="w-72 shrink-0 flex flex-col ${bracketRoundFilter !== 'ALL' && bracketRoundFilter !== '5' ? 'opacity-40' : ''}">
+          <div class="mb-3 pb-2 border-b border-amber-500/30 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Final &amp; Podium Juara</span>
+            <span class="text-[11px] text-slate-400">Rabu, 9 Des</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-center gap-5">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1.5">GRAND FINAL (LAGA 22 • 09:55 WIB)</div>
+              ${renderBracketCard(m22, false, true)}
+            </div>
+
+            <div class="bg-gradient-to-b from-amber-950/50 to-slate-900 border border-amber-500/40 rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300 border-b border-amber-500/20 pb-1.5">Podium Juara Putra</div>
+              <div class="flex items-center justify-between bg-amber-500/15 border border-amber-400/30 rounded-xl px-3 py-2">
+                <span class="text-xs font-bold text-amber-300">Juara 1</span>
+                <span class="text-xs font-extrabold text-white truncate max-w-[155px]">${juara1}</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2">
+                <span class="text-xs font-bold text-slate-300">Juara 2</span>
+                <span class="text-xs font-bold text-slate-200 truncate max-w-[155px]">${juara2}</span>
+              </div>
+              <div class="flex items-center justify-between bg-orange-950/40 border border-orange-500/30 rounded-xl px-3 py-2">
+                <span class="text-xs font-bold text-orange-300">Juara 3</span>
+                <span class="text-xs font-bold text-orange-200 truncate max-w-[155px]">${juara3}</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Perebutan Juara 3 (Laga 21 • 09:30 WIB)</div>
+              ${renderBracketCard(m21, false, false)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      canvas.innerHTML = col1 + col2 + col3 + col4 + col5;
+      renderPutraSeedList();
+    }
+
+    function renderByeNode(seed) {
+      const team = getSeedTeam(seed);
+      const hi = isPutraHighlighted(team.name);
+      return `
+        <div class="px-2.5 py-1.5 rounded-xl border ${hi ? 'bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-amber-400/40' : 'bg-slate-950/85 border-slate-800 text-slate-300'} flex items-center justify-between text-xs bracket-link">
+          <div class="flex items-center gap-2 truncate">
+            <span class="w-5 h-5 rounded bg-teal-500/15 text-teal-300 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">${seed}</span>
+            <span class="font-semibold truncate">${team.name}</span>
+          </div>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30 shrink-0">BYE</span>
+        </div>
+      `;
+    }
+
+    function renderBracketCard(match, hasLink = true, isFinal = false) {
+      const slotA = resolvePutraSlot(match.sourceA);
+      const slotB = resolvePutraSlot(match.sourceB);
+      const outcome = computePutraMatchResult(match);
+
+      const hiA = isPutraHighlighted(slotA.label);
+      const hiB = isPutraHighlighted(slotB.label);
+      const anyHi = hiA || hiB;
+
+      const showScore = match.status === 'COMPLETED' || match.status === 'LIVE';
+      const sADisp = showScore && match.scoreA !== null ? `${match.scoreA}${match.penA !== null ? ` <span class="text-[10px] text-amber-400">(${match.penA})</span>` : ''}` : '-';
+      const sBDisp = showScore && match.scoreB !== null ? `${match.scoreB}${match.penB !== null ? ` <span class="text-[10px] text-amber-400">(${match.penB})</span>` : ''}` : '-';
+
+      let boxClass = 'border-slate-800 bg-slate-950/95';
+      if (anyHi) boxClass = 'border-amber-400 bg-amber-950/20 ring-2 ring-amber-400/30';
+      else if (match.status === 'LIVE') boxClass = 'border-emerald-500 bg-emerald-950/20';
+      else if (isFinal) boxClass = 'border-amber-500/50 bg-slate-950';
+
+      const statusBadge = match.status === 'LIVE'
+        ? `<span class="text-[10px] font-bold text-emerald-400">LIVE</span>`
+        : match.status === 'COMPLETED'
+        ? `<span class="text-[10px] font-semibold text-slate-400">Selesai</span>`
+        : `<span class="text-[10px] text-amber-300/90 font-medium">${match.time}</span>`;
+
+      return `
+        <div class="rounded-xl border ${boxClass} p-2.5 transition ${hasLink ? 'bracket-link' : ''}">
+          <div class="flex items-center justify-between text-[10px] mb-1 pb-1 border-b border-slate-800/80">
+            <span class="font-bold text-slate-400">LAGA ${match.id} • ${match.dateLabel}</span>
+            ${statusBadge}
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between px-2 py-1 rounded-lg ${outcome.winnerSide === 'A' ? 'bg-emerald-500/15 text-emerald-300 font-bold' : hiA ? 'bg-amber-500/20 text-amber-200 font-bold' : slotA.isPlaceholder ? 'text-slate-500 italic' : 'text-slate-200'}">
+              <span class="text-xs truncate pr-2">${slotA.label}</span>
+              <span class="font-display text-sm font-bold shrink-0">${sADisp}</span>
+            </div>
+            <div class="flex items-center justify-between px-2 py-1 rounded-lg ${outcome.winnerSide === 'B' ? 'bg-emerald-500/15 text-emerald-300 font-bold' : hiB ? 'bg-amber-500/20 text-amber-200 font-bold' : slotB.isPlaceholder ? 'text-slate-500 italic' : 'text-slate-200'}">
+              <span class="text-xs truncate pr-2">${slotB.label}</span>
+              <span class="font-display text-sm font-bold shrink-0">${sBDisp}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPutraSeedList() {
+      const grid = document.getElementById('putraSeedGrid');
+      grid.innerHTML = putraSeeds.map(item => {
+        const hi = isPutraHighlighted(item.name);
+        return `
+          <div class="px-3 py-2 rounded-xl border ${hi ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950/90 border-slate-800 text-slate-200'} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-mono font-bold text-slate-400">#${item.seed}</span>
+              <span class="text-xs font-bold truncate">${item.name}</span>
+            </div>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${item.isBye ? 'bg-teal-500/15 text-teal-300 border border-teal-500/30' : 'bg-slate-800 text-slate-400'}">
+              ${item.isBye ? 'BYE' : 'BABAK 1'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =======================================================================
+    // RENDER TAB 2: LIVE SCORE PUTRA (22 LAGA)
+    // =======================================================================
+    function renderPutraScoreboard() {
+      const grid = document.getElementById('putraScoreGrid');
+      const statusFilter = document.getElementById('putraStatusFilter').value;
+
+      const list = putraMatches.filter(m => {
+        const dayOk = putraDayFilter === 'ALL' || m.day === putraDayFilter;
+        const statusOk = statusFilter === 'ALL' || m.status === statusFilter;
+        return dayOk && statusOk;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">Tidak ada pertandingan putra yang sesuai dengan filter terpilih.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(match => {
+        const slotA = resolvePutraSlot(match.sourceA);
+        const slotB = resolvePutraSlot(match.sourceB);
+        const outcome = computePutraMatchResult(match);
+
+        const showScore = match.status === 'COMPLETED' || match.status === 'LIVE';
+        const hasPen = match.penA !== null && match.penB !== null;
+
+        let badge = '';
+        let border = 'border-slate-800';
+        if (match.status === 'LIVE') {
+          badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Berlangsung</span>`;
+          border = 'border-emerald-500/60';
+        } else if (match.status === 'COMPLETED') {
+          badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Selesai</span>`;
+        } else {
+          badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">Belum Dimainkan</span>`;
+        }
+
+        return `
+          <article class="bg-slate-900/95 border ${border} rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-emerald-400 font-display font-bold text-xs">LAGA #${match.id}</span>
+                  <span class="text-xs font-semibold text-slate-400">${match.roundName}</span>
+                </div>
+                <div class="text-xs text-slate-300 mt-1.5 font-medium">
+                  ${match.day} (${match.dateLabel}) • <span class="text-amber-300 font-bold">${match.time}</span> • ${match.court}
+                </div>
+              </div>
+              ${badge}
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm truncate ${outcome.winnerSide === 'A' ? 'font-extrabold text-emerald-300' : slotA.isPlaceholder ? 'text-slate-500 italic' : 'font-semibold text-white'}">${slotA.label}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${hasPen ? `<span class="text-xs font-bold text-amber-400">(${match.penA})</span>` : ''}
+                  <span class="font-display text-2xl font-bold ${outcome.winnerSide === 'A' ? 'text-emerald-400' : 'text-slate-200'}">${showScore && match.scoreA !== null ? match.scoreA : '-'}</span>
+                </div>
+              </div>
+              <div class="border-t border-slate-800/80"></div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm truncate ${outcome.winnerSide === 'B' ? 'font-extrabold text-emerald-300' : slotB.isPlaceholder ? 'text-slate-500 italic' : 'font-semibold text-white'}">${slotB.label}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${hasPen ? `<span class="text-xs font-bold text-amber-400">(${match.penB})</span>` : ''}
+                  <span class="font-display text-2xl font-bold ${outcome.winnerSide === 'B' ? 'text-emerald-400' : 'text-slate-200'}">${showScore && match.scoreB !== null ? match.scoreB : '-'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Durasi: 2x10 Menit</span>
+              ${outcome.winnerName ? `<span class="font-bold text-emerald-400">Pemenang: ${outcome.winnerName}</span>` : `<span>Menunggu hasil</span>`}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =======================================================================
+    // RENDER TAB 3: FUTSAL PUTRI (LIGA 3 TIM & KLASEMEN OTOMATIS)
+    // =======================================================================
+    function computePutriStandings() {
+      const table = new Map();
+      putriTeams.forEach(name => {
+        table.set(name, {
+          team: name,
+          played: 0,
+          won: 0,
+          draw: 0,
+          lost: 0,
+          gf: 0,
+          ga: 0,
+          gd: 0,
+          points: 0
+        });
+      });
+
+      putriMatches.forEach(m => {
+        if (m.status !== 'COMPLETED' || m.scoreA === null || m.scoreB === null) return;
+        if (!table.has(m.teamA)) table.set(m.teamA, { team: m.teamA, played: 0, won: 0, draw: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 });
+        if (!table.has(m.teamB)) table.set(m.teamB, { team: m.teamB, played: 0, won: 0, draw: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 });
+
+        const a = table.get(m.teamA);
+        const b = table.get(m.teamB);
+
+        a.played += 1;
+        b.played += 1;
+        a.gf += m.scoreA;
+        a.ga += m.scoreB;
+        b.gf += m.scoreB;
+        b.ga += m.scoreA;
+
+        if (m.scoreA > m.scoreB) {
+          a.won += 1;
+          a.points += 3;
+          b.lost += 1;
+        } else if (m.scoreB > m.scoreA) {
+          b.won += 1;
+          b.points += 3;
+          a.lost += 1;
+        } else {
+          a.draw += 1;
+          b.draw += 1;
+          a.points += 1;
+          b.points += 1;
+        }
+      });
+
+      const arr = Array.from(table.values()).map(row => ({
+        ...row,
+        gd: row.gf - row.ga
+      }));
+
+      // Urutkan berdasarkan Poin tertinggi, lalu Selisih Gol (SG), lalu Gol Masuk (GM)
+      arr.sort((x, y) => {
+        if (y.points !== x.points) return y.points - x.points;
+        if (y.gd !== x.gd) return y.gd - x.gd;
+        if (y.gf !== x.gf) return y.gf - x.gf;
+        return x.team.localeCompare(y.team);
+      });
+
+      return arr;
+    }
+
+    function renderPutriSection() {
+      const standings = computePutriStandings();
+      const tbody = document.getElementById('putriStandingsBody');
+      const leaderNameEl = document.getElementById('putriLeaderName');
+      const leaderPtsEl = document.getElementById('putriLeaderPoints');
+
+      const allPutriDone = putriMatches.every(m => m.status === 'COMPLETED');
+      const anyPutriPlayed = standings.some(s => s.played > 0);
+
+      if (anyPutriPlayed && standings.length > 0) {
+        leaderNameEl.textContent = allPutriDone ? `🏆 ${standings[0].team}` : `${standings[0].team}`;
+        leaderPtsEl.textContent = `${standings[0].points} Poin • SG ${standings[0].gd >= 0 ? '+' : ''}${standings[0].gd} ${allPutriDone ? '(Juara Putri)' : '(Sementara)'}`;
+      } else {
+        leaderNameEl.textContent = 'Menunggu Laga Putri';
+        leaderPtsEl.textContent = 'Rabu, 9 Des • 08:00 WIB';
+      }
+
+      tbody.innerHTML = standings.map((row, idx) => {
+        const pos = idx + 1;
+        const isTop = pos === 1 && anyPutriPlayed;
+        return `
+          <tr class="${isTop ? 'bg-amber-500/10' : 'hover:bg-slate-800/40'} transition">
+            <td class="py-3 px-3 font-display font-bold ${isTop ? 'text-amber-300' : 'text-slate-300'}">#${pos}</td>
+            <td class="py-3 px-3 font-bold text-white">${row.team}</td>
+            <td class="py-3 px-3 text-center text-slate-300">${row.played}</td>
+            <td class="py-3 px-3 text-center text-emerald-400 font-semibold">${row.won}</td>
+            <td class="py-3 px-3 text-center text-amber-300 font-semibold">${row.draw}</td>
+            <td class="py-3 px-3 text-center text-rose-400 font-semibold">${row.lost}</td>
+            <td class="py-3 px-3 text-center text-slate-300">${row.gf}</td>
+            <td class="py-3 px-3 text-center text-slate-300">${row.ga}</td>
+            <td class="py-3 px-3 text-center font-semibold ${row.gd > 0 ? 'text-emerald-400' : row.gd < 0 ? 'text-rose-400' : 'text-slate-300'}">${row.gd > 0 ? `+${row.gd}` : row.gd}</td>
+            <td class="py-3 px-3 text-center font-display text-lg font-bold text-pink-300">${row.points}</td>
+            <td class="py-3 px-3 text-xs">
+              ${isTop && allPutriDone
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">Juara 1 Putri</span>`
+                : isTop
+                ? `<span class="px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/30 font-semibold">Puncak Klasemen</span>`
+                : `<span class="text-slate-400">Liga Muter (3 Laga)</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const grid = document.getElementById('putriMatchesGrid');
+      grid.innerHTML = putriMatches.map(m => {
+        const showScore = m.status === 'COMPLETED' || m.status === 'LIVE';
+        const statusBadge = m.status === 'LIVE'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/40">Berlangsung</span>`
+          : m.status === 'COMPLETED'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Selesai</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">Belum Main</span>`;
+
+        return `
+          <article class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-pink-300 uppercase tracking-wider">${m.label}</div>
+                <div class="text-xs text-slate-300 mt-0.5 font-semibold">${m.day} (${m.dateLabel}) • <span class="text-amber-300">${m.time}</span></div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${m.court} • ${m.slotInfo}</div>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">${m.teamA}</span>
+                <span class="font-display text-2xl font-bold text-pink-300">${showScore && m.scoreA !== null ? m.scoreA : '-'}</span>
+              </div>
+              <div class="border-t border-slate-800/80"></div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">${m.teamB}</span>
+                <span class="font-display text-2xl font-bold text-pink-300">${showScore && m.scoreB !== null ? m.scoreB : '-'}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =======================================================================
+    // RINGKASAN PROGRESS & NAVIGASI TAB
+    // =======================================================================
+    function updateHeaderProgress() {
+      const putraDone = putraMatches.filter(m => m.status === 'COMPLETED').length;
+      const putriDone = putriMatches.filter(m => m.status === 'COMPLETED').length;
+      document.getElementById('progressSummaryText').innerHTML =
+        `${putraDone}/22 <span class="text-sm font-sans font-semibold text-emerald-300">Putra</span> • <span id="putriCompletedSummary">${putriDone}/3</span> <span class="text-sm font-sans font-semibold text-pink-300">Putri</span>`;
+    }
+
+    function switchMainTab(tabKey) {
+      const map = ['bracket', 'putra-score', 'putri', 'admin'];
+      map.forEach(k => {
+        const panel = document.getElementById(`panel-${k}`);
+        const btn = document.getElementById(`nav-${k}`);
+        if (k === tabKey) {
+          panel.classList.remove('hidden');
+          btn.className = 'main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-950/50';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'main-tab-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80';
+        }
+      });
+    }
+
+    function handleBracketSearch(val) {
+      bracketSearchQuery = val;
+      document.getElementById('clearBracketSearchBtn').classList.toggle('hidden', !val.trim());
+      renderPutraBracket();
+    }
+
+    function clearBracketSearch() {
+      document.getElementById('bracketSearchInput').value = '';
+      handleBracketSearch('');
+    }
+
+    function setBracketRoundFilter(roundVal) {
+      bracketRoundFilter = roundVal;
+      document.querySelectorAll('.round-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-round') === roundVal) {
+          btn.className = 'round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer';
+        } else {
+          btn.className = 'round-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+        }
+      });
+      renderPutraBracket();
+    }
+
+    function setPutraDayFilter(dayVal) {
+      putraDayFilter = dayVal;
+      document.querySelectorAll('.pday-btn').forEach(btn => {
+        if (btn.getAttribute('data-pday') === dayVal) {
+          btn.className = 'pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer';
+        } else {
+          btn.className = 'pday-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+        }
+      });
+      renderPutraScoreboard();
+    }
+
+    // =======================================================================
+    // TAB 4: KONTROL PANITIA (PIN 2026, SIMPAN CSV & MODE UJI SKOR LOKAL)
+    // =======================================================================
+    function unlockPanitiaTab() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (pin === '2026') {
+        isAdminUnlocked = true;
+        document.getElementById('adminUnlockedContent').classList.remove('hidden');
+        document.getElementById('adminUnlockBtn').textContent = 'Terbuka ✓';
+        populateAdminTestControls();
+        showToast('Panel Panitia terbuka (PIN 2026).', 'success');
+      } else {
+        showToast('PIN salah. PIN default panitia adalah 2026.', 'error');
+      }
+    }
+
+    function saveCsvUrlsAndSync() {
+      const urls = {
+        peserta: document.getElementById('csvUrlPeserta').value.trim(),
+        skorPutra: document.getElementById('csvUrlSkorPutra').value.trim(),
+        bagan: document.getElementById('csvUrlBagan').value.trim(),
+        putri: document.getElementById('csvUrlPutri').value.trim(),
+      };
+      setSavedCsvUrls(urls);
+      updateSourceBadge(urls);
+      syncAllSheets(true);
+    }
+
+    function clearSavedCsvUrls() {
+      const empty = { peserta: '', skorPutra: '', bagan: '', putri: '' };
+      setSavedCsvUrls(empty);
+      loadCsvInputsFromStorage();
+      putraSeeds = buildDefaultPutraSeeds();
+      putraMatches = buildDefaultPutraMatches();
+      putriMatches = buildDefaultPutriMatches();
+      renderAll();
+      showToast('URL CSV dihapus & data dikembalikan ke bawaan 4 sheet.', 'info');
+    }
+
+    function populateAdminTestControls() {
+      const pSel = document.getElementById('testPutraMatchSelect');
+      pSel.innerHTML = putraMatches.map(m => {
+        const a = resolvePutraSlot(m.sourceA).label;
+        const b = resolvePutraSlot(m.sourceB).label;
+        return `<option value="${m.id}">Laga ${m.id} (${m.day} ${m.time}) — ${a} vs ${b}</option>`;
+      }).join('');
+
+      const wSel = document.getElementById('testPutriMatchSelect');
+      wSel.innerHTML = putriMatches.map(m => {
+        return `<option value="${m.id}">${m.label} (${m.time}) — ${m.teamA} vs ${m.teamB}</option>`;
+      }).join('');
+
+      loadTestPutraMatch();
+      loadTestPutriMatch();
+    }
+
+    function loadTestPutraMatch() {
+      const id = parseInt(document.getElementById('testPutraMatchSelect').value, 10);
+      const m = getPutraMatch(id);
+      if (!m) return;
+      document.getElementById('testPutraLabelA').textContent = resolvePutraSlot(m.sourceA).label;
+      document.getElementById('testPutraLabelB').textContent = resolvePutraSlot(m.sourceB).label;
+      document.getElementById('testPutraScoreA').value = m.scoreA !== null ? m.scoreA : '';
+      document.getElementById('testPutraScoreB').value = m.scoreB !== null ? m.scoreB : '';
+      document.getElementById('testPutraPenA').value = m.penA !== null ? m.penA : '';
+      document.getElementById('testPutraPenB').value = m.penB !== null ? m.penB : '';
+      document.getElementById('testPutraStatusSelect').value = m.status;
+    }
+
+    function applyTestPutraScore() {
+      const id = parseInt(document.getElementById('testPutraMatchSelect').value, 10);
+      const m = getPutraMatch(id);
+      if (!m) return;
+
+      const sA = parseNullableInt(document.getElementById('testPutraScoreA').value);
+      const sB = parseNullableInt(document.getElementById('testPutraScoreB').value);
+      const pA = parseNullableInt(document.getElementById('testPutraPenA').value);
+      const pB = parseNullableInt(document.getElementById('testPutraPenB').value);
+      const st = document.getElementById('testPutraStatusSelect').value;
+
+      if (st === 'COMPLETED' && sA !== null && sB !== null && sA === sB && (pA === null || pB === null || pA === pB)) {
+        showToast('Sistem gugur tidak boleh seri! Isi skor penalti yang berbeda jika skor utama sama.', 'error');
+        return;
+      }
+
+      m.scoreA = sA;
+      m.scoreB = sB;
+      m.penA = pA;
+      m.penB = pB;
+      m.status = st;
+
+      updateSyncTimestamp('Uji Lokal');
+      renderAll();
+      populateAdminTestControls();
+      document.getElementById('testPutraMatchSelect').value = id;
+      loadTestPutraMatch();
+      showToast(`Skor uji Laga Putra #${id} diterapkan ke bagan & live score.`, 'success');
+    }
+
+    function loadTestPutriMatch() {
+      const id = parseInt(document.getElementById('testPutriMatchSelect').value, 10);
+      const m = putriMatches.find(item => item.id === id);
+      if (!m) return;
+      document.getElementById('testPutriLabelA').textContent = m.teamA;
+      document.getElementById('testPutriLabelB').textContent = m.teamB;
+      document.getElementById('testPutriScoreA').value = m.scoreA !== null ? m.scoreA : '';
+      document.getElementById('testPutriScoreB').value = m.scoreB !== null ? m.scoreB : '';
+      document.getElementById('testPutriStatusSelect').value = m.status;
+    }
+
+    function applyTestPutriScore() {
+      const id = parseInt(document.getElementById('testPutriMatchSelect').value, 10);
+      const m = putriMatches.find(item => item.id === id);
+      if (!m) return;
+
+      m.scoreA = parseNullableInt(document.getElementById('testPutriScoreA').value);
+      m.scoreB = parseNullableInt(document.getElementById('testPutriScoreB').value);
+      m.status = document.getElementById('testPutriStatusSelect').value;
+
+      updateSyncTimestamp('Uji Lokal');
+      renderAll();
+      showToast(`Skor uji ${m.label} diperbarui & klasemen putri dihitung ulang.`, 'success');
+    }
+
+    function resetAllDefaultData() {
+      putraSeeds = buildDefaultPutraSeeds();
+      putraMatches = buildDefaultPutraMatches();
+      putriMatches = buildDefaultPutriMatches();
+      updateSyncTimestamp('Reset Awal');
+      renderAll();
+      if (isAdminUnlocked) {
+        populateAdminTestControls();
+      }
+      showToast('Seluruh data dikembalikan ke kondisi awal turnamen.', 'info');
+    }
+
+    // =======================================================================
+    // TOAST NOTIFICATION & INISIALISASI HALAMAN
+    // =======================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-900 border-emerald-500 text-emerald-200',
+        error: 'bg-slate-900 border-rose-500 text-rose-200',
+        info: 'bg-slate-900 border-sky-500 text-sky-200'
+      };
+      el.className = `pointer-events-auto border-l-4 ${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function renderAll() {
+      renderPutraBracket();
+      renderPutraScoreboard();
+      renderPutriSection();
+      updateHeaderProgress();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCsvInputsFromStorage();
+      renderAll();
+      const urls = getSavedCsvUrls();
+      if (urls.peserta || urls.skorPutra || urls.bagan || urls.putri) {
+        syncAllSheets(false);
+      }
+    });
+  </script>
+</body>
+</html>
